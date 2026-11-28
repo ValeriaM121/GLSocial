@@ -1,21 +1,158 @@
 // use prisma-8
 
 model User {
-  id        Int      @id @default(autoincrement())
-  email     String   @unique
-  username  String?
-  name      String?
-  posts     Post[]
-  createdAt TimestamptzString @default(now())
-  updatedAt temporal.updatedAtString()
+  id                    String   @id @onCreate(uuid())
+  email                 String   @unique
+  username              String?  @unique
+  name                  String?
+  password              String?
+  confirmPassword       String?
+  googleID              String?  @unique
+  avatar                String?
+  completedOnboarding   Boolean @default(false)
+
+  posts               Post[]
+  watchListMovies     WatchListMoviesItem[]
+  watchListShows      WatchListShowsItem[]
+  passwordResetToken  PasswordResetToken[]
+  refreshToken        RefreshToken[]
+
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime?
+}
+
+
+model RefreshToken{
+  id            String @id @onCreate(uuid())
+  tokenHash     String @unique
+  expiresAt     DateTime
+  createdAt     DateTime @default(now())
+
+  deviceName    String?
+  lastUsedAt    DateTime?
+
+  revokedAt     DateTime?
+
+  userId        String
+  user User @relation(fields: [userId], references: [id], onDelete:Cascade)
+}
+
+model PasswordResetToken{
+  id          String @id @onCreate(uuid())
+  userId      String
+  token       String @unique
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+enum ShowSource{
+  TMDB
+  MANUAL
+}
+
+
+model Show{
+  id              String @id @onCreate(uuid())
+
+  tmdbId          Int? @unique
+  title           String
+  OriginalTitle   String?
+  overview        String?
+  releaseYear     Int
+  genres          String[] @default([])
+  seasons         Int?
+  episodes        Int?
+  posterURL       String?
+  createdBy       String
+  createdAt       DateTime @default(now())
+
+  isGL            Boolean @default(true)
+  source          ShowSource @default(TMDB)
+
+  posts           Post[]
+  onboardingShows OnboardingShow[]
+}
+
+model OnboardingShow{
+  id        String @id @onCreate(uuid())
+  showId    String @unique
+  position  Int
+  active    Boolean @default(true)
+
+  show Show @relation(fields:[showId], references: [id], onDelete: Cascade)
+}
+
+model Movie{
+  id          String @id @onCreate(uuid())
+  title       String
+  overview    String?
+  releaseYear Int
+  genres      String[] @default([])
+  runtime     Int?
+  posterURL   String?
+  createdAt   DateTime @default(now())
+
+  posts Post[]
+}
+
+enum WatchlistStatus{
+  PLANNED
+  WATCHING
+  COMPLETED
+  DROPPED
+}
+
+
+model WatchListShowsItem{
+  id        String @id @onCreate(uuid())
+  userId    String
+  showId    String
+  status    WatchlistStatus @default(PLANNED)
+  rating    Int?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime?
+
+  user User @relation(fields:[userId], references: [id], onDelete: Cascade)
+  show Show @relation(fields:[showId], references: [id], onDelete: Cascade)
+
+  @@unique([userId,showId])
+
+
+}
+
+model WatchListMoviesItem{
+  id        String @id @onCreate(uuid())
+  userId    String
+  movieId   String
+  status    WatchlistStatus @default(PLANNED)
+  rating    Int?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime?
+
+  user User @relation(fields:[userId], references: [id], onDelete: Cascade)
+  movie Movie @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
+
+  @@unique([userId, movieId])
 }
 
 model Post {
-  id        Int      @id @default(autoincrement())
-  title     String
-  content   String?
-  author    User     @relation(fields: [authorId], references: [id])
-  authorId  Int
-  createdAt TimestamptzString @default(now())
-  updatedAt temporal.updatedAtString()
+  id        String      @id @onCreate(uuid())
+  title     String?
+  showId    String?
+  movieId   String?
+  content   String
+  spoiler   Boolean @default(false)
+  
+  author    User     @relation(fields: [userId], references: [id], onDelete:Cascade)
+  userId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime?
+
+  show      Show? @relation(fields: [showId], references: [id], onDelete: SetNull)
+  movie     Movie? @relation(fields:[movieId], references: [id], onDelete: SetNull)
 }
