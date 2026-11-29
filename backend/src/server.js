@@ -26,23 +26,23 @@ const server = app.listen(PORT, "0.0.0.0", () =>{
 });
 
 
- process.on("uncaughtException", (error)=>{
+process.on("uncaughtException", (error)=>{
     console.log(`Uncaught Exception: ${error}`);
     server.close(async()=>{
         await db.close();
         process.exit(1);
     });
- });
+});
 
- process.on("unhandledRejection", (error)=>{
+process.on("unhandledRejection", (error)=>{
     console.log(`Unhandled Rejection: ${error}`);
     server.close(async()=>{
         await db.close();
         process.exit(1);
     });
- });
+});
 
- process.on("SIGTERM", async()=>{
+process.on("SIGTERM", async()=>{
     console.log("SIGTERM recieved, shutting down");
     server.close(async ()=>{
         await db.close();
@@ -54,9 +54,9 @@ const server = app.listen(PORT, "0.0.0.0", () =>{
         process.exit(1);
     },10000).unref();
 
- });
+});
 
- process.on("SIGINT", async()=>{
+process.on("SIGINT", async()=>{
     console.log("SIGINT recieved, shutting down");
     server.close(async ()=>{
         await db.close();
@@ -67,4 +67,4 @@ const server = app.listen(PORT, "0.0.0.0", () =>{
         console.log("Forced shutdown due to timeout");
         process.exit(1);
     },10000).unref();
- });
+});

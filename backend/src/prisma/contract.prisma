@@ -17,21 +17,21 @@ model User {
   passwordResetToken  PasswordResetToken[]
   refreshToken        RefreshToken[]
 
-  createdAt           DateTime @default(now())
-  updatedAt           DateTime?
+  createdAt           String @default(now())
+  updatedAt           String?
 }
 
 
 model RefreshToken{
   id            String @id @onCreate(uuid())
   tokenHash     String @unique
-  expiresAt     DateTime
-  createdAt     DateTime @default(now())
+  expiresAt     String
+  createdAt     String @default(now())
 
   deviceName    String?
-  lastUsedAt    DateTime?
+  lastUsedAt    String?
 
-  revokedAt     DateTime?
+  revokedAt     String?
 
   userId        String
   user User @relation(fields: [userId], references: [id], onDelete:Cascade)
@@ -41,8 +41,8 @@ model PasswordResetToken{
   id          String @id @onCreate(uuid())
   userId      String
   token       String @unique
-  expiresAt   DateTime
-  createdAt   DateTime @default(now())
+  expiresAt   String
+  createdAt   String @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
@@ -66,7 +66,7 @@ model Show{
   episodes        Int?
   posterURL       String?
   createdBy       String
-  createdAt       DateTime @default(now())
+  createdAt       String @default(now())
 
   isGL            Boolean @default(true)
   source          ShowSource @default(TMDB)
@@ -92,7 +92,7 @@ model Movie{
   genres      String[] @default([])
   runtime     Int?
   posterURL   String?
-  createdAt   DateTime @default(now())
+  createdAt   String @default(now())
 
   posts Post[]
 }
@@ -112,8 +112,8 @@ model WatchListShowsItem{
   status    WatchlistStatus @default(PLANNED)
   rating    Int?
   notes     String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime?
+  createdAt String @default(now())
+  updatedAt String?
 
   user User @relation(fields:[userId], references: [id], onDelete: Cascade)
   show Show @relation(fields:[showId], references: [id], onDelete: Cascade)
@@ -130,8 +130,8 @@ model WatchListMoviesItem{
   status    WatchlistStatus @default(PLANNED)
   rating    Int?
   notes     String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime?
+  createdAt String @default(now())
+  updatedAt String?
 
   user User @relation(fields:[userId], references: [id], onDelete: Cascade)
   movie Movie @relation(fields: [movieId], references: [id], onDelete: Cascade)
@@ -150,8 +150,8 @@ model Post {
   
   author    User     @relation(fields: [userId], references: [id], onDelete:Cascade)
   userId    String
-  createdAt DateTime @default(now())
-  updatedAt DateTime?
+  createdAt String @default(now())
+  updatedAt String?
 
   show      Show? @relation(fields: [showId], references: [id], onDelete: SetNull)
   movie     Movie? @relation(fields:[movieId], references: [id], onDelete: SetNull)
