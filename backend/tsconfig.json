@@ -8,11 +8,12 @@
       "node"
     ],
     "strict": true,
+    "allowJs" : true,
     "skipLibCheck": true,
     "esModuleInterop": true,
     "outDir": "dist"
   },
   "include": [
     "**/*.ts"
-  ]
+, "script.js", "src/config/database.js", "src/prisma/db.js"  ]
 }

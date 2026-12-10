@@ -5,6 +5,8 @@ import { SafeAreaView } from "react-native-safe-area-context"
 import { Link, router } from "expo-router"
 import Ionicons from '@react-native-vector-icons/ionicons'
 import { ValidateRegistration } from '@/utils/ValidateRegistration';
+import * as Device from 'expo-device';
+import * as SecureStore from "expo-secure-store"
 
 /*
 
@@ -32,16 +34,57 @@ export default function SignUp(){
 
     const [signingUp, setSigningUp] = useState<boolean>(false);
     const[errorMessage, setErrorMessage] = useState<string>("");
+    const baseURL = process.env.EXPO_PUBLIC_API_URL;
 
-    const handleSignUp = () =>{
+    const handleSignUp = async() =>{
         setSigningUp(true);
 
         const validateErrorMessage = ValidateRegistration(registerForm);
         if(validateErrorMessage){
-            setSigningUp(false);
             setErrorMessage(validateErrorMessage);
+            setSigningUp(false);
             return;
         }
+
+        try {
+            const response = await fetch(`${baseURL}auth/register`,{
+                method:"POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({
+                    username: registerForm.username,
+                    email: registerForm.email,
+                    password: registerForm.password,
+                    confirmPassword: registerForm.confirmPassword,
+                    deviceName: Device.deviceName
+                })
+            });
+            const data = await response.json();
+
+            if(response.ok){
+                setRegisterForm({
+                    username: '',
+                    email: '',
+                    password: '',
+                    confirmPassword: ''
+                });
+                await SecureStore.setItemAsync('token', data.token);
+                await SecureStore.setItemAsync('refreshToken', data.refreshToken);
+                router.replace('/test');
+                //setSigningUp(false);
+                
+            }else{
+                setErrorMessage(data.message);
+                setSigningUp(false);
+                return;
+            }
+            
+        } catch (error) {
+            console.error(`Error with registering user: ${error}`);
+            setErrorMessage("Something went wrong. Please try again later.");
+            setSigningUp(false);
+            return;
+        }
+
         setErrorMessage("");
     }
 
@@ -112,9 +155,16 @@ export default function SignUp(){
 
                             </View>
                             <View>
+                                {signingUp ? 
+                                <TouchableOpacity style={styles.signUpButton} disabled={true}>
+                                    <Text style={{color: 'white', alignSelf:'center', fontWeight:'bold'}}>Sign up</Text>
+                                </TouchableOpacity>
+                                :
                                 <TouchableOpacity style={styles.signUpButton} onPress={handleSignUp}>
                                     <Text style={{color: 'white', alignSelf:'center', fontWeight:'bold'}}>Sign up</Text>
                                 </TouchableOpacity>
+                                }
+                                
                             </View>
                             <View style={{alignItems: 'center', gap: 30}}>
                                 <Text style={{color: 'white'}}>OR</Text>

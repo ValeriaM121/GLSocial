@@ -5,6 +5,8 @@ import { SafeAreaView } from "react-native-safe-area-context"
 import { Link, router } from "expo-router"
 import Ionicons from '@react-native-vector-icons/ionicons'
 import { ValidateLogin } from '@/utils/ValidateLogin';
+import * as Device from 'expo-device';
+import * as SecureStore from "expo-secure-store"
 
 
 export default function Login(){
@@ -14,17 +16,50 @@ export default function Login(){
         password: ''
     });
     const [hidePassword, setHidePassword] = useState<boolean>(true);
-
+    const baseURL = process.env.EXPO_PUBLIC_API_URL;
     const[loggingIn, setLogginIn] = useState<boolean>(false);
     const[errorMessage, setErrorMessage] = useState<string>("");
 
-    const handleLoggingIn = () =>{
+    const handleLoggingIn = async() =>{
         setLogginIn(true);
 
         const validateErrorMessage = ValidateLogin(loginForm);
         if(validateErrorMessage){
-            setLogginIn(false);
             setErrorMessage(validateErrorMessage);
+            setLogginIn(false);
+            return;
+        }
+
+        try {
+            const response = await fetch(`${baseURL}auth/login`,{
+                method: "POST",
+                headers:{"Content-Type": "application/json"},
+                body: JSON.stringify({
+                    email: loginForm.email,
+                    password: loginForm.password,
+                    deviceName: Device.deviceName
+                })
+            });
+            const data = await response.json();
+
+            if(response.ok){
+                setLoginForm({
+                    email: '',
+                    password: ''
+                });
+                await SecureStore.setItemAsync('token', data.token);
+                await SecureStore.setItemAsync('refreshToken', data.refreshToken);
+                router.replace('/test');
+                //setLogginIn(false);
+            }else{
+                setErrorMessage(data.message);
+                setLogginIn(false);
+                return;
+            }
+        } catch (error) {
+            console.error(`Error with logging user in ${error}`);
+            setErrorMessage("Something went wrong please try again later.");
+            setLogginIn(false);
             return;
         }
         setErrorMessage("");
@@ -70,9 +105,15 @@ export default function Login(){
                                 {errorMessage ? <Text style={{color:COLORS.error}}>{errorMessage}</Text> : null}
                             </View>
                             <View>
+                                {loggingIn ? 
+                                <TouchableOpacity style={styles.loginButton} disabled={true}>
+                                    <Text style={{color:"white", alignSelf: 'center', fontSize:FONTSIZE.regular}}> Login </Text>
+                                </TouchableOpacity>
+                                :
                                 <TouchableOpacity style={styles.loginButton} onPress={handleLoggingIn}>
                                     <Text style={{color:"white", alignSelf: 'center', fontSize:FONTSIZE.regular}}> Login </Text>
                                 </TouchableOpacity>
+                                }
                             </View>
                             <View style={{alignItems: 'center', gap:15}}>
                                 <Text style={{color: 'white'}}>OR</Text>
