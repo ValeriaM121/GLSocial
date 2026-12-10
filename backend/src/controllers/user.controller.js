@@ -14,7 +14,7 @@ const generateRefreshToken = async(userId, deviceName) =>{
 
     while(loop < maxLoops){
         try {
-            await db.orm.public.refreshToken.create({
+            await db.orm.public.RefreshToken.create({
                 tokenHash: hashRefreshToken,
                 expiresAt: expireRefreshToken,
                 userId,
